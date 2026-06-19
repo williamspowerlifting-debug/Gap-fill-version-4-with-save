@@ -1,0 +1,2019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Listening Exercise Builder</title>
+
+<!-- Google Identity Services -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+
+<script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
+<script>
+  window.WORKER_URL = "https://gapfill-ai-googledrive.williamspowerlifting.workers.dev";
+</script>
+
+<style>
+body{
+  font-family:Inter,system-ui,sans-serif;
+  background:#f5f6f8;margin:0;padding:40px 20px;color:#111;
+}
+.container{max-width:780px;margin:auto;}
+h1{font-size:30px;margin-bottom:6px;}
+h2{font-size:20px;margin-top:0;color:#1f2937;}
+.sub{color:#666;margin-bottom:24px;}
+
+.card{
+  background:white;border-radius:18px;padding:22px;
+  margin-bottom:18px;box-shadow:0 10px 25px rgba(0,0,0,0.05);
+}
+
+.dropzone{
+  border:2px dashed #d0d5dd;border-radius:14px;padding:40px;
+  text-align:center;cursor:pointer;transition:all 0.2s;
+}
+.dropzone:hover, .dropzone.dragover{border-color:#4f46e5;background:#fafafa;}
+.dropzone strong{display:block;margin-bottom:6px;font-size:16px;}
+.dropzone .hint{color:#888;font-size:13px;margin-top:4px;}
+
+input[type="file"]{display:none;}
+input[type="text"], select{
+  width:100%;margin-top:8px;padding:12px;border-radius:10px;
+  border:1px solid #e5e7eb;font-size:14px;box-sizing:border-box;
+}
+label{font-weight:600;font-size:14px;color:#374151;}
+
+button{
+  padding:12px 18px;border-radius:12px;border:none;
+  background:#111;color:white;font-size:15px;cursor:pointer;
+  margin:4px 0;transition:opacity 0.2s;
+}
+button:hover{opacity:0.9;}
+button:disabled{background:#999;cursor:not-allowed;}
+button.secondary{background:#e5e7eb;color:#1f2937;}
+button.primary-blue{background:#4f46e5;}
+button.success{background:#10b981;}
+button.danger{background:#ef4444;}
+button.full{width:100%;padding:15px;font-size:16px;}
+button.big{padding:16px 24px;font-size:17px;font-weight:600;}
+
+.status{margin-top:10px;font-size:14px;color:#555;}
+.status.success{color:#065f46;}
+.status.error{color:#991b1b;}
+
+.progress-wrap{
+  background:#e5e7eb;border-radius:8px;overflow:hidden;
+  margin-top:10px;height:22px;display:none;
+}
+.progress-bar{
+  background:linear-gradient(90deg,#4f46e5,#10b981);height:100%;
+  width:0%;transition:width 0.2s;color:white;text-align:center;
+  font-size:12px;line-height:22px;
+}
+
+.transcript-box.edit-mode {
+  caret-color: #4f46e5;
+  cursor: text;
+}
+.transcript-box.edit-mode .transcript-word {
+  white-space: pre-wrap;
+  cursor: text;
+}
+.transcript-box.edit-mode .transcript-word:hover {
+  background: #dbeafe;
+}
+.transcript-box.edit-mode .transcript-word.gap {
+  background: #fde68a;
+  color: #78350f;
+  font-weight: 600;
+}
+.transcript-box.edit-mode .transcript-word.gap:hover {
+  background: #fbbf24;
+}
+
+video, iframe.video-player{
+  width:100%;max-width:100%;height:380px;display:block;
+  border-radius:12px;border:none;background:#000;
+}
+
+.transcript-box{
+  background:#fff;border:1px solid #e5e7eb;border-radius:12px;
+  padding:20px 24px;font-size:17px;line-height:1.9;
+  max-height:480px;overflow-y:auto;
+  user-select:none;-webkit-user-select:none;
+}
+.transcript-box.edit-mode{
+  border:2px solid #4f46e5;
+  user-select:text;-webkit-user-select:text;cursor:text;
+}
+.transcript-box.edit-mode .transcript-word{cursor:text;}
+.transcript-box.edit-mode .transcript-word:hover{background:#dbeafe;}
+.transcript-box.edit-mode .transcript-word.gap:hover{background:#fbbf24;}
+.transcript-word{
+  display:inline-block;padding:2px 6px;margin:1px;
+  border-radius:4px;cursor:pointer;
+  transition:background 0.15s, transform 0.1s;
+}
+.transcript-word:hover{background:#fef3c7;}
+.transcript-word:active{transform:scale(0.95);}
+.transcript-word.gap{
+  background:#fde68a;color:#78350f;font-weight:600;padding:2px 8px;
+}
+.transcript-word.gap:hover{background:#fbbf24;}
+.transcript-sentence{margin-bottom:6px;padding:4px 0;}
+.transcript-help{
+  background:#eff6ff;border-left:4px solid #3b82f6;
+  padding:10px 14px;border-radius:6px;margin-bottom:12px;font-size:14px;color:#1e40af;
+}
+
+.transcript-edit-header{
+  display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;
+  padding-bottom:10px;border-bottom:1px solid #e5e7eb;
+}
+.sentence-edit-row{margin-bottom:6px;}
+.sentence-edit-textarea{
+  width:100%;min-height:38px;padding:8px 10px;
+  border:1px solid #d1d5db;border-radius:8px;
+  font-family:inherit;font-size:15px;box-sizing:border-box;
+  line-height:1.6;resize:none;overflow:hidden;
+  transition:border-color 0.2s, box-shadow 0.2s;
+}
+.sentence-edit-textarea:focus{
+  border-color:#4f46e5;outline:none;
+  box-shadow:0 0 0 3px rgba(79,70,229,0.12);
+}
+
+.level-row{
+  display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;
+}
+.level-row label{margin:0;}
+.level-row select{width:auto;min-width:140px;margin:0;}
+
+.help-fab{
+  position:fixed;bottom:20px;right:20px;
+  background:#4f46e5;color:white;border:none;
+  width:54px;height:54px;border-radius:50%;font-size:22px;cursor:pointer;
+  box-shadow:0 4px 12px rgba(0,0,0,0.2);z-index:9998;
+}
+.help-overlay{
+  display:none;position:fixed;top:0;left:0;width:100%;height:100%;
+  background:rgba(0,0,0,0.5);z-index:9999;
+  justify-content:center;align-items:center;padding:20px;box-sizing:border-box;
+}
+.help-overlay.show{display:flex;}
+.help-modal{
+  background:white;border-radius:14px;max-width:700px;width:100%;
+  max-height:90vh;overflow-y:auto;padding:24px;position:relative;
+}
+.help-modal h2{margin-top:0;color:#4f46e5;}
+.help-modal h3{color:#1f2937;border-bottom:2px solid #e5e7eb;padding-bottom:6px;margin-top:20px;}
+.help-modal code{background:#f3f4f6;padding:2px 6px;border-radius:4px;font-size:13px;}
+.help-close{background:#ef4444;color:white;border:none;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;position:absolute;top:12px;right:12px;box-shadow:0 4px 8px rgba(0,0,0,0.12);}
+
+/* ── Saved Exercises overlay ── */
+.saved-overlay{
+  display:none;position:fixed;top:0;left:0;width:100%;height:100%;
+  background:rgba(0,0,0,0.5);z-index:9999;
+  justify-content:center;align-items:flex-start;
+  padding:20px;box-sizing:border-box;overflow-y:auto;
+}
+.saved-overlay.show{display:flex;}
+.saved-modal{
+  background:white;border-radius:14px;max-width:740px;width:100%;
+  padding:24px;margin:auto;position:relative;
+}
+.saved-modal h2{margin-top:0;color:#4f46e5;}
+.exercise-item{
+  border:1px solid #e5e7eb;border-radius:12px;padding:16px;
+  margin-bottom:12px;display:flex;flex-direction:column;gap:8px;
+}
+.exercise-item-title{font-weight:700;font-size:16px;color:#111;}
+.exercise-item-meta{font-size:13px;color:#6b7280;}
+.exercise-item-actions{display:flex;gap:8px;flex-wrap:wrap;}
+.exercise-item-actions button{
+  padding:8px 14px;font-size:13px;margin:0;
+}
+.autosave-badge{
+  display:inline-block;background:#ecfdf5;color:#065f46;
+  border:1px solid #10b981;border-radius:6px;padding:2px 8px;
+  font-size:12px;font-weight:600;margin-left:8px;
+}
+
+/* ✨ ENHANCED: Tag display & search ✨ */
+.tag-chips{
+  display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;
+}
+.tag-chip{
+  display:inline-block;background:#e0e7ff;color:#4f46e5;
+  border:1px solid #c7d2fe;border-radius:20px;padding:4px 12px;
+  font-size:12px;font-weight:600;
+}
+
+.tag-modal{
+  display:none;position:fixed;top:0;left:0;width:100%;height:100%;
+  background:rgba(0,0,0,0.5);z-index:10000;
+  justify-content:center;align-items:center;padding:20px;box-sizing:border-box;
+}
+.tag-modal.show{display:flex;}
+.tag-modal-content{
+  background:white;border-radius:14px;max-width:500px;width:100%;
+  padding:24px;position:relative;
+}
+.tag-modal-content h3{margin-top:0;color:#4f46e5;}
+.tag-section{margin-bottom:16px;}
+.tag-section label{display:block;margin-bottom:8px;font-weight:600;}
+.tag-options{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;}
+.tag-option{
+  padding:8px 12px;border:2px solid #d1d5db;border-radius:8px;
+  background:white;cursor:pointer;font-size:13px;
+  transition:all 0.2s;
+}
+.tag-option:hover{border-color:#4f46e5;background:#f3f4f6;}
+.tag-option.selected{border-color:#4f46e5;background:#e0e7ff;color:#4f46e5;font-weight:600;}
+.tag-modal-actions{display:flex;gap:10px;margin-top:20px;justify-content:flex-end;}
+
+.search-bar{
+  display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;
+}
+.search-bar input{margin:0;flex:1;min-width:200px;}
+.search-bar select{margin:0;width:auto;min-width:140px;}
+
+/* Student view */
+.student-card{padding:24px;}
+.sentence-display{
+  font-size:22px;line-height:1.4;text-align:left;padding:24px;
+  background:#f9fafb;border-radius:14px;min-height:80px;
+  display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+}
+.gap-input{
+  display:inline-block;width:120px;height:32px;border:none;
+  border-bottom:2px solid #4f46e5;font-size:18px;text-align:center;
+  outline:none;background:white;margin:0 2px;vertical-align:baseline;font-family:inherit;
+}
+.gap-input:focus{border-bottom-color:#10b981;}
+.gap-input.correct{border-bottom-color:#10b981;background:#ecfdf5;color:#065f46;}
+.gap-input.incorrect{border-bottom-color:#ef4444;background:#fef2f2;color:#991b1b;}
+
+.feedback-correct{
+  display:inline-flex;align-items:center;gap:4px;padding:4px 12px;
+  background:#ecfdf5;color:#065f46;border:2px solid #10b981;
+  border-radius:8px;font-weight:700;font-size:18px;
+}
+.feedback-incorrect{display:inline-flex;flex-direction:column;align-items:center;gap:2px;}
+.feedback-correct-ans{
+  font-size:13px;color:#065f46;font-weight:700;background:#ecfdf5;
+  padding:2px 8px;border-radius:4px;border:1px solid #10b981;white-space:nowrap;
+}
+.feedback-wrong-ans{
+  font-size:16px;color:#991b1b;font-weight:600;background:#fef2f2;
+  padding:3px 10px;border-radius:6px;border:2px solid #ef4444;
+  text-decoration:line-through;white-space:nowrap;
+}
+
+.progress-dots{display:flex;justify-content:center;gap:6px;margin:16px 0;flex-wrap:wrap;}
+.progress-dot{width:10px;height:10px;border-radius:50%;background:#d1d5db;}
+.progress-dot.done{background:#10b981;}
+.progress-dot.current{background:#4f46e5;transform:scale(1.4);}
+
+.score-card{text-align:center;padding:32px;}
+.score-big{font-size:48px;font-weight:700;color:#4f46e5;margin:12px 0;}
+
+@media (max-width:768px){
+  body{padding:14px;}
+  .card{padding:16px;}
+  video, iframe.video-player{height:240px;}
+  h1{font-size:24px;}
+  .transcript-box{font-size:16px;padding:14px;}
+  .sentence-display{font-size:18px;padding:16px;}
+  .gap-input{width:100px;font-size:18px;}
+  .transcript-word{padding:4px 8px;}
+}
+</style>
+</head>
+<body>
+
+<div class="container" id="app">
+
+  <!-- Header row with Saved Exercises button + Google Login -->
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:4px;">
+    <div>
+      <h1 style="margin-bottom:4px;">🎧 Create an Exercise</h1>
+      <div class="sub">Upload a video. We'll do the rest.</div>
+    </div>
+    <div id="headerRight" style="display:flex;align-items:center;gap:10px;">
+      <button class="primary-blue" onclick="openSavedExercises()" style="white-space:nowrap;margin-top:6px;">
+        📚 Saved Exercises
+      </button>
+      <div id="authArea" style="display:flex;align-items:center;gap:8px;">
+        <div id="gSignInBtn"></div>
+        <div id="userInfo" style="display:none;align-items:center;gap:8px;">
+          <img id="userPic" src="" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;" />
+          <div style="display:flex;flex-direction:column;align-items:flex-start;">
+            <div id="userName" style="font-weight:700;font-size:14px;color:#111"></div>
+            <button class="secondary" id="signOutBtn" onclick="signOut()" style="padding:6px 10px;font-size:13px;">Sign out</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 1 -->
+  <div class="card" id="step1Card">
+    <h2>1. Add your video</h2>
+    <div class="dropzone" id="dropzone">
+      <strong>Click or drag a video here</strong>
+      <div class="hint">MP4, MOV, MKV, WEBM, AVI</div>
+    </div>
+    <input type="file" id="fileInput" accept="video/*,.mp4,.mov,.mkv,.webm,.avi">
+
+    <div style="margin:16px 0;text-align:center;color:#999;font-size:13px;">— OR —</div>
+
+    <label>Paste a direct video link or Google Drive link</label>
+    <input type="text" id="videoUrl" placeholder="https://...mp4  or  https://drive.google.com/file/d/...">
+    <button class="primary-blue" onclick="usePastedLink()" id="pasteImportBtn">🔗 Use this link</button>
+    <div style="font-size:12px;color:#888;margin-top:6px;">
+      ⓘ For Google Drive links, the file must be shared as <b>"Anyone with the link can view"</b>.
+      Large files may take 1–3 minutes to import.
+    </div>
+
+    <div class="progress-wrap" id="progressWrap"><div class="progress-bar" id="progressBar">0%</div></div>
+    <div class="status" id="uploadStatus"></div>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="card" id="step2Card" style="display:none;">
+    <h2>2. Your video</h2>
+    <div id="videoBox"></div>
+    <div class="status" id="transcribeStatus"></div>
+  </div>
+
+  <!-- Step 3 -->
+  <div class="card" id="step3Card" style="display:none;">
+    <h2>3. Generate Gaps</h2>
+    <div class="level-row">
+      <label for="levelSelect">Student level:</label>
+      <select id="levelSelect">
+        <option value="A1">A1 — Beginner</option>
+        <option value="A2">A2 — Elementary</option>
+        <option value="B1" selected>B1 — Intermediate</option>
+        <option value="B2">B2 — Upper Intermediate</option>
+        <option value="C1">C1 — Advanced</option>
+      </select>
+    </div>
+    <button class="success big full" onclick="makeItHappen()" id="makeBtn">✨ Generate Gaps</button>
+  </div>
+
+  <!-- Step 4 -->
+  <div class="card" id="step4Card" style="display:none;">
+    <h2>4. Edit Text</h2>
+    <div class="transcript-help">
+      💡 <b>Double-click any word</b> to mark it as a gap. Tap a yellow word to remove the gap.
+    </div>
+    <button class="secondary" onclick="toggleEditMode()" id="editModeBtn" style="margin-bottom:12px;">✏️ Edit Text</button>
+    <div class="transcript-box" id="transcriptBox"></div>
+  </div>
+  <div id="editFooter"
+     style="
+        display:none;
+        justify-content:flex-end;
+        gap:10px;
+        margin-top:12px;
+     ">
+    <button class="secondary"
+            onclick="cancelTranscriptEdit()">
+        ❌ Cancel Changes
+    </button>
+    <button class="success"
+            onclick="finishTranscriptEdit()">
+        💾 Save Changes
+    </button>
+  </div>
+
+  <!-- Step 5 -->
+  <div class="card" id="step5Card" style="display:none;">
+    <h2>5. Save & Share</h2>
+    <div style="margin-bottom:14px;">
+      <label for="exerciseName">Exercise name</label>
+      <input type="text" id="exerciseName" placeholder="e.g., Interview with the CEO">
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="success" onclick="previewStudent()" style="flex:1;min-width:140px;">👁 Preview</button>
+      <button class="primary-blue" onclick="saveExercise()" style="flex:1;min-width:140px;">💾 Save Exercise</button>
+      <button class="success" onclick="generateLink()" style="flex:1;min-width:140px;">🔗 Generate Student Link</button>
+    </div>
+    <div class="status" id="saveStatus"></div>
+    <div class="status" id="link"></div>
+  </div>
+
+  <!-- Help button -->
+  <button class="help-fab" onclick="openHelp()">❓</button>
+
+</div>
+
+<!-- Saved Exercises overlay -->
+<div class="saved-overlay" id="savedOverlay">
+  <div class="saved-modal">
+    <button class="help-close" id="savedCloseBtn" onclick="closeSavedExercises()">×</button>
+    <h2>📚 Saved Exercises</h2>
+    
+    <!-- ✨ ENHANCED: Search & Filter ✨ -->
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Search by name..." onkeyup="filterExercises()">
+      <select id="tagFilter" onchange="filterExercises()">
+        <option value="">All tags</option>
+        <option value="A1">A1 — Beginner</option>
+        <option value="A2">A2 — Elementary</option>
+        <option value="B1">B1 — Intermediate</option>
+        <option value="B2">B2 — Upper Intermediate</option>
+        <option value="C1">C1 — Advanced</option>
+      </select>
+    </div>
+    
+    <div id="savedList"><p style="color:#999;">Loading…</p></div>
+  </div>
+</div>
+
+<!-- ✨ ENHANCED: Tag Selection Modal ✨ -->
+<div class="tag-modal" id="tagModal">
+  <div class="tag-modal-content">
+    <h3>📌 Tag this exercise</h3>
+    <div class="tag-section">
+      <label>Student Level (CEFR):</label>
+      <div class="tag-options">
+        <div class="tag-option" onclick="selectTag('A1')">A1</div>
+        <div class="tag-option" onclick="selectTag('A2')">A2</div>
+        <div class="tag-option" onclick="selectTag('B1')">B1</div>
+        <div class="tag-option" onclick="selectTag('B2')">B2</div>
+        <div class="tag-option" onclick="selectTag('C1')">C1</div>
+      </div>
+    </div>
+    <div class="tag-section">
+      <label>Custom Tags (optional):</label>
+      <input type="text" id="customTags" placeholder="e.g., interview, business, grammar">
+      <div style="font-size:12px;color:#888;margin-top:4px;">Separate tags with commas</div>
+    </div>
+    <div class="tag-modal-actions">
+      <button class="secondary" onclick="closeTagModal()">Cancel</button>
+      <button class="primary-blue" onclick="saveTagsAndExercise()">Save Exercise</button>
+    </div>
+  </div>
+</div>
+
+<!-- Help modal -->
+<div class="help-overlay" id="helpOverlay">
+  <div class="help-modal">
+    <button class="help-close" onclick="closeHelp()">×</button>
+    <h2>❓ How it works</h2>
+    <h3>Video upload options</h3>
+    <ul>
+      <li><b>Local file</b> — Upload directly from your computer.</li>
+      <li><b>Google Drive</b> — Share the link (must be set to "Anyone with the link can view").</li>
+      <li><b>Direct link</b> — YouTube, Vimeo, or direct MP4 URLs (videos must be CORS-enabled).</li>
+    </ul>
+    <h3>Create exercises</h3>
+    <ul>
+      <li><b>Generate Gaps</b> — AI creates missing-word gaps by student level (CEFR: A1–C1).</li>
+      <li><b>Edit</b> — Adjust gaps and text. Double-click words to toggle gaps on/off.</li>
+      <li><b>Tag</b> — Assign student level and custom tags for easy search and organization.</li>
+      <li><b>Preview</b> — See what students will see.</li>
+      <li><b>Student Link</b> — Copy and send. No signup needed.</li>
+      <li><b>Save Exercise</b> — Saves to your Saved Exercises list on this browser. Sign in with Google to sync your exercises across devices.</li>
+    </ul>
+    <h3>Saved Exercises</h3>
+    <p>Click <b>📚 Saved Exercises</b> at any time to see all exercises you've created.
+    You can open them, copy student links, or delete them.
+    <b>✨ NEW:</b> Search by name and filter by tag to find exercises fast!</p>
+    <h3>How students use it</h3>
+    <ol>
+      <li>The video plays the first sentence automatically.</li>
+      <li>They type the missing words.</li>
+      <li>They click <b>✅ Submit</b> — green ✓ for correct, red ✗ for wrong.</li>
+      <li>The next sentence loads after 6 seconds.</li>
+      <li>At the end, they see their score.</li>
+    </ol>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// 🌐 Global state
+// ============================================================
+const WORKER = window.WORKER_URL;
+
+// Teacher identity — persistent per browser. Prefer Google login when available.
+function getTeacherId() {
+  try {
+    const g = localStorage.getItem("googleUser");
+    if (g) {
+      const parsed = JSON.parse(g);
+      if (parsed && parsed.sub) return "g_" + parsed.sub;
+    }
+  } catch (e) { /* ignore */ }
+
+  let id = localStorage.getItem("teacherId");
+  if (!id) {
+    id = "t_" + Math.random().toString(36).slice(2, 11) + Date.now().toString(36);
+    localStorage.setItem("teacherId", id);
+  }
+  return id;
+}
+
+// Safe global wrapper for saved exercises
+window.openSavedExercises = async function fallbackOpenSavedExercises() {
+  if (typeof window._realOpenSavedExercises === 'function') return window._realOpenSavedExercises();
+
+  try {
+    const overlay = document.getElementById("savedOverlay");
+    const list = document.getElementById("savedList");
+    if (overlay) overlay.classList.add("show");
+    if (list) list.innerHTML = '<p style="color:#999;">Loading…</p>';
+
+    const res = await fetch(WORKER + "/list-teacher-exercises?teacherId=" + encodeURIComponent(getTeacherId()));
+    if (!res.ok) throw new Error("Could not load exercises");
+    const data = await res.json();
+    const exercises = data.exercises || [];
+
+    if (!list) return;
+    if (!exercises.length) {
+      list.innerHTML = '<p style="color:#999;text-align:center;padding:24px;">No saved exercises yet.<br>Create an exercise and click <b>💾 Save Exercise</b>.</p>';
+      return;
+    }
+
+    // ✨ ENHANCED: Store for filtering
+    window._allExercises = exercises;
+    renderExercisesList(exercises);
+
+  } catch (e) {
+    const list = document.getElementById("savedList");
+    if (list) list.innerHTML = '<p style="color:#991b1b;">❌ ' + e.message + '</p>';
+  }
+};
+
+// ✨ ENHANCED: Filter exercises by search + tag
+function filterExercises() {
+  const searchTerm = (document.getElementById("searchInput")?.value || "").toLowerCase();
+  const selectedTag = document.getElementById("tagFilter")?.value || "";
+  
+  const filtered = (window._allExercises || []).filter(ex => {
+    const matchesSearch = !searchTerm || (ex.name || "").toLowerCase().includes(searchTerm);
+    const matchesTag = !selectedTag || (ex.tags && ex.tags.includes(selectedTag));
+    return matchesSearch && matchesTag;
+  });
+  
+  renderExercisesList(filtered);
+}
+
+// ✨ ENHANCED: Render exercises with tags
+function renderExercisesList(exercises) {
+  const list = document.getElementById("savedList");
+  if (!list) return;
+  
+  if (!exercises.length) {
+    list.innerHTML = '<p style="color:#999;text-align:center;padding:24px;">No exercises match your search.</p>';
+    return;
+  }
+
+  list.innerHTML = exercises.map(ex => {
+    const date = ex.createdAt ? new Date(ex.createdAt).toLocaleDateString() : "Unknown date";
+    const gapCount = ex.sentences ? ex.sentences.reduce((n, s) => n + (s.words || []).filter(w => w.g).length, 0) : 0;
+    const sentCount = ex.sentences ? ex.sentences.length : 0;
+    const studentLink = ex.lessonId ? location.origin + location.pathname + "?id=" + ex.lessonId : null;
+    const tags = ex.tags || [];
+    
+    return '<div class="exercise-item">' +
+      '<div class="exercise-item-title">' + escapeHtml(ex.name || "Untitled") + (ex.lessonId ? '<span class="autosave-badge">🔗 Link ready</span>' : '') + '</div>' +
+      '<div class="exercise-item-meta">📅 ' + date + ' &nbsp;·&nbsp; 📝 ' + sentCount + ' sentence' + (sentCount !== 1 ? 's' : '') + ' &nbsp;·&nbsp; 🔵 ' + gapCount + ' gap' + (gapCount !== 1 ? 's' : '') + '</div>' +
+      (tags.length > 0 ? '<div class="tag-chips">' + tags.map(t => '<span class="tag-chip">' + escapeHtml(t) + '</span>').join('') + '</div>' : '') +
+      '<div class="exercise-item-actions">' +
+      '<button class="primary-blue" onclick="openSavedExercise(\'' + ex.exerciseId + '\')">✏️ Open & Edit</button>' +
+      (studentLink ? '<button class="success" onclick="copySavedLink(\'' + escapeAttr(studentLink) + '\')">📋 Copy Student Link</button>' : '<button class="secondary" onclick="generateLinkForSaved(\'' + ex.exerciseId + '\')">🔗 Generate Link</button>') +
+      '<button class="danger" onclick="deleteSavedExercise(\'' + ex.exerciseId + '\')">🗑 Delete</button>' +
+      '</div></div>';
+  }).join("");
+}
+
+// ── Google Identity helpers ──
+const GOOGLE_CLIENT_ID = "187762853414-v7e6kqi1e86pkf0a2s1b92c6q245ralc.apps.googleusercontent.com";
+
+function base64UrlDecode(str) {
+  str = str.replace(/-/g, '+').replace(/_/g, '/');
+  while (str.length % 4) str += '=';
+  try { return decodeURIComponent(escape(window.atob(str))); } catch (e) { return window.atob(str); }
+}
+
+function decodeJwt(jwt) {
+  try {
+    const parts = jwt.split('.');
+    if (parts.length < 2) return null;
+    const payload = base64UrlDecode(parts[1]);
+    return JSON.parse(payload);
+  } catch (e) { return null; }
+}
+
+function handleCredentialResponse(response) {
+  const payload = decodeJwt(response.credential);
+  if (!payload) return console.warn('Could not decode Google credential');
+  const googleUser = {
+    sub: payload.sub,
+    email: payload.email,
+    name: payload.name,
+    picture: payload.picture,
+  };
+  const prevTeacherId = localStorage.getItem('teacherId');
+  localStorage.setItem('googleUser', JSON.stringify(googleUser));
+  localStorage.setItem('idToken', response.credential);
+
+  if (prevTeacherId && prevTeacherId.startsWith('t_')) {
+    (async () => {
+      try {
+        const res = await fetch(WORKER + '/migrate-teacher-exercises', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idToken: response.credential, oldTeacherId: prevTeacherId })
+        });
+        const data = await res.json().catch(() => ({}));
+        console.log('Migration result', data);
+      } catch (e) {
+        console.warn('Migration failed', e);
+      } finally {
+        updateAuthUI();
+      }
+    })();
+  } else {
+    updateAuthUI();
+  }
+}
+
+function initGoogleSignIn() {
+  if (!window.google || !google.accounts || !google.accounts.id) return;
+  google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleCredentialResponse });
+  google.accounts.id.renderButton(document.getElementById('gSignInBtn'), { theme: 'outline', size: 'large' });
+  google.accounts.id.prompt();
+  updateAuthUI();
+}
+
+function updateAuthUI() {
+  const g = localStorage.getItem('googleUser');
+  const userInfo = document.getElementById('userInfo');
+  const gSignInBtn = document.getElementById('gSignInBtn');
+  if (g && userInfo && gSignInBtn) {
+    const u = JSON.parse(g);
+    document.getElementById('userName').innerText = u.name || (u.email || '');
+    const pic = document.getElementById('userPic');
+    if (u.picture) pic.src = u.picture; else pic.src = '';
+    userInfo.style.display = 'flex';
+    gSignInBtn.style.display = 'none';
+    localStorage.setItem('teacherId', 'g_' + u.sub);
+  } else if (userInfo && gSignInBtn) {
+    userInfo.style.display = 'none';
+    gSignInBtn.style.display = 'block';
+  }
+}
+
+function signOut() {
+  localStorage.removeItem('googleUser');
+  localStorage.removeItem('teacherId');
+  localStorage.removeItem('idToken');
+  getTeacherId();
+  if (window.google && google.accounts && google.accounts.id) {
+    try { google.accounts.id.revoke(localStorage.getItem('googleUser'), () => {}); } catch (e) {}
+  }
+  updateAuthUI();
+}
+
+window.addEventListener('load', () => {
+  let attempts = 0;
+  const tryInit = () => {
+    attempts++;
+    if (window.google && google.accounts && google.accounts.id) {
+      initGoogleSignIn();
+    } else if (attempts < 20) {
+      setTimeout(tryInit, 200);
+    }
+  };
+  setTimeout(tryInit, 100);
+});
+
+// Video state
+let videoMode = null;
+let bunnyGuid = null;
+let bunnyDirectUrl = null;
+let bunnyEmbedUrl = null;
+let externalVideoUrl = null;
+let builderPlayer = null;
+
+// Transcript state
+let sentences = [];
+let editModeActive = false;
+let editSnapshot = null;
+let currentExerciseId = null;
+
+// ✨ ENHANCED: Tag state
+let selectedTags = [];
+
+// ============================================================
+// 🎬 VIDEO HANDLING
+// ============================================================
+const dropzone = document.getElementById("dropzone");
+const fileInput = document.getElementById("fileInput");
+
+if (dropzone) {
+  dropzone.onclick = () => fileInput.click();
+  dropzone.ondragover = e => { e.preventDefault(); dropzone.classList.add("dragover"); };
+  dropzone.ondragleave = () => dropzone.classList.remove("dragover");
+  dropzone.ondrop = e => {
+    e.preventDefault();
+    dropzone.classList.remove("dragover");
+    if (e.dataTransfer.files[0]) handleFileUpload(e.dataTransfer.files[0]);
+  };
+  fileInput.onchange = () => {
+    if (fileInput.files[0]) handleFileUpload(fileInput.files[0]);
+  };
+}
+
+// ✨ ENHANCED: Hash file for dedup
+async function hashFile(file) {
+  const buffer = await file.arrayBuffer();
+  const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  return hashHex;
+}
+
+async function handleFileUpload(file) {
+  const status = document.getElementById("uploadStatus");
+  const progressWrap = document.getElementById("progressWrap");
+  const progressBar = document.getElementById("progressBar");
+
+  currentExerciseId = null;
+
+  status.className = "status";
+  status.innerText = "⏳ Creating upload...";
+  progressWrap.style.display = "block";
+  progressBar.style.width = "0%";
+  progressBar.innerText = "0%";
+
+  try {
+    // ✨ ENHANCED: Check if video hash exists
+    const fileHash = await hashFile(file);
+    const hashCheck = await fetch(WORKER + "/check-video-hash?hash=" + encodeURIComponent(fileHash));
+    const hashData = await hashCheck.json();
+    
+    if (hashData.found && hashData.cachedTranscript) {
+      // Reuse existing transcript
+      status.className = "status success";
+      status.innerText = "✨ Found existing transcript! Reusing...";
+      bunnyDirectUrl = hashData.cdnUrl;
+      bunnyGuid = hashData.guid;
+      buildSentencesFromTranscript(hashData.cachedTranscript);
+      showVideoPlayer();
+      revealStep("step2Card");
+      revealStep("step3Card");
+      revealStep("step4Card");
+      revealStep("step5Card");
+      progressWrap.style.display = "none";
+      return;
+    }
+
+    const createRes = await fetch(WORKER + "/create-bunny-video", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: file.name })
+    });
+    if (!createRes.ok) {
+      const errBody = await createRes.text();
+      throw new Error("Create failed: " + createRes.status + " " + errBody);
+    }
+    const created = await createRes.json();
+    bunnyGuid = created.guid;
+
+    const nameInput = document.getElementById("exerciseName");
+    if (nameInput && !nameInput.value.trim()) {
+      nameInput.value = file.name.replace(/\.[^.]+$/, "");
+    }
+
+    status.innerText = "⏳ Uploading " + file.name + "...";
+    await new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("PUT", WORKER + "/upload-bunny-chunk?guid=" + bunnyGuid);
+      xhr.upload.onprogress = e => {
+        if (e.lengthComputable) {
+          const pct = Math.round((e.loaded / e.total) * 100);
+          progressBar.style.width = pct + "%";
+          progressBar.innerText = pct + "%";
+        }
+      };
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) resolve();
+        else reject(new Error("Upload failed: " + xhr.status + " " + xhr.responseText));
+      };
+      xhr.onerror = () => reject(new Error("Network error"));
+      xhr.send(file);
+    });
+
+    bunnyEmbedUrl = "https://iframe.mediadelivery.net/embed/" + created.libraryId + "/" + bunnyGuid;
+    videoMode = "bunny";
+
+    progressBar.style.width = "100%";
+    progressBar.innerText = "Done";
+    status.className = "status success";
+    status.innerText = "✅ Uploaded! Processing video & transcribing...";
+
+    showVideoPlayer();
+    revealStep("step2Card");
+
+    await waitForBunnyReady();
+    
+    // ✨ ENHANCED: Save hash for dedup
+    await fetch(WORKER + "/save-transcript-hash", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ hash: fileHash, guid: bunnyGuid })
+    }).catch(e => console.warn("Could not save hash", e));
+    
+    await autoTranscribe();
+
+  } catch (err) {
+    console.error(err);
+    status.className = "status error";
+    status.innerText = "❌ " + err.message;
+    progressWrap.style.display = "none";
+  }
+}
+
+async function waitForBunnyReady() {
+  const status = document.getElementById("transcribeStatus");
+  status.className = "status";
+  status.innerText = "⏳ Waiting for video to be ready...";
+  for (let i = 0; i < 150; i++) {
+    await new Promise(r => setTimeout(r, 2000));
+    try {
+      const res = await fetch(WORKER + "/bunny-status?guid=" + bunnyGuid);
+      const data = await res.json();
+      if (data.failed) throw new Error("Bunny encoding failed. Check MP4 Fallback is enabled in your Bunny library.");
+      if (data.done && data.cdnUrl) {
+        bunnyDirectUrl = data.cdnUrl;
+        const box = document.getElementById("videoBox");
+        box.innerHTML = '<video id="builderPlayer" class="video-player" controls crossorigin="anonymous"><source src="' +
+          bunnyDirectUrl + '" type="video/mp4"></video>';
+        builderPlayer = document.getElementById("builderPlayer");
+        return;
+      }
+      status.innerText = "⏳ Video processing... (" + (data.encodeProgress || 0) + "%)";
+    } catch (e) {
+      if (e.message && e.message.indexOf("encoding failed") >= 0) throw e;
+    }
+  }
+  throw new Error("Video took too long to process");
+}
+
+// ============================================================
+// 🔗 SMART LINK ROUTER
+// ============================================================
+
+function usePastedLink() {
+  const url = document.getElementById("videoUrl").value.trim();
+  if (!url) { alert("Please enter a URL"); return; }
+
+  const status = document.getElementById("uploadStatus");
+  status.className = "status";
+  status.innerText = "⏳ Processing link...";
+
+  // Google Drive detection
+  if (url.includes("drive.google.com")) {
+    handleGoogleDriveLink(url);
+  } else {
+    handleExternalLink(url);
+  }
+}
+
+function handleGoogleDriveLink(url) {
+  const status = document.getElementById("uploadStatus");
+  const progressWrap = document.getElementById("progressWrap");
+  const progressBar = document.getElementById("progressBar");
+
+  try {
+    const match = url.match(/\/d\/([a-zA-Z0-9-_]+)/);
+    if (!match) throw new Error("Invalid Google Drive URL");
+    const fileId = match[1];
+
+    progressWrap.style.display = "block";
+    progressBar.style.width = "0%";
+    progressBar.innerText = "0%";
+
+    const createRes = fetch(WORKER + "/create-bunny-video", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "Google Drive import" })
+    }).then(r => {
+      if (!r.ok) throw new Error("Create failed");
+      return r.json();
+    }).then(created => {
+      bunnyGuid = created.guid;
+      bunnyEmbedUrl = "https://iframe.mediadelivery.net/embed/" + created.libraryId + "/" + bunnyGuid;
+      videoMode = "bunny";
+
+      const nameInput = document.getElementById("exerciseName");
+      if (nameInput && !nameInput.value.trim()) {
+        nameInput.value = "Google Drive import";
+      }
+
+      status.innerText = "⏳ Downloading from Google Drive...";
+
+      return fetch(WORKER + "/gdrive-to-bunny", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fileId, guid: bunnyGuid })
+      }).then(r => {
+        if (!r.ok) return r.text().then(e => { throw new Error(e); });
+        return r.json();
+      });
+    }).then(data => {
+      progressBar.style.width = "100%";
+      progressBar.innerText = "Done";
+      status.className = "status success";
+      status.innerText = "✅ Imported! Processing video & transcribing...";
+
+      showVideoPlayer();
+      revealStep("step2Card");
+      return waitForBunnyReady();
+    }).then(() => autoTranscribe())
+      .catch(err => {
+        console.error(err);
+        status.className = "status error";
+        status.innerText = "❌ " + err.message;
+        progressWrap.style.display = "none";
+      });
+  } catch (err) {
+    status.className = "status error";
+    status.innerText = "❌ " + err.message;
+  }
+}
+
+function handleExternalLink(url) {
+  const status = document.getElementById("uploadStatus");
+  externalVideoUrl = url;
+  videoMode = "external";
+
+  const nameInput = document.getElementById("exerciseName");
+  if (nameInput && !nameInput.value.trim()) {
+    nameInput.value = url.split('/').pop() || "External video";
+  }
+
+  showVideoPlayer();
+  revealStep("step2Card");
+  status.className = "status success";
+  status.innerText = "✅ Video loaded! Click next to transcribe.";
+}
+
+function showVideoPlayer() {
+  const box = document.getElementById("videoBox");
+  const src = videoMode === "external" ? externalVideoUrl : (bunnyEmbedUrl || bunnyDirectUrl);
+  if (videoMode === "external" || !bunnyGuid) {
+    box.innerHTML = '<video id="builderPlayer" class="video-player" controls crossorigin="anonymous"><source src="' +
+      escapeAttr(src) + '"></video>';
+  } else {
+    box.innerHTML = '<iframe id="builderPlayer" class="video-player" src="' +
+      escapeAttr(src) + '" frameborder="0" allowfullscreen allow="autoplay; fullscreen"></iframe>';
+  }
+  builderPlayer = document.getElementById("builderPlayer");
+}
+
+function revealStep(id) {
+  const el = document.getElementById(id);
+  if (el) el.style.display = "block";
+}
+
+// ============================================================
+// 🎯 GAP GENERATION
+// ============================================================
+
+async function makeItHappen() {
+  const status = document.getElementById("transcribeStatus");
+  const level = document.getElementById("levelSelect").value;
+
+  status.className = "status";
+  status.innerText = "⏳ Generating gaps...";
+
+  try {
+    const res = await fetch(WORKER + "/make-it-happen", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sentences, level })
+    });
+    if (!res.ok) throw new Error("Generation failed");
+    const data = await res.json();
+    sentences = data.sentences;
+
+    status.className = "status success";
+    status.innerText = "✅ Gaps generated!";
+
+    renderTranscript();
+    revealStep("step4Card");
+    revealStep("step5Card");
+  } catch (err) {
+    console.error(err);
+    status.className = "status error";
+    status.innerText = "❌ " + err.message;
+  }
+}
+
+// ============================================================
+// 📝 TRANSCRIPT RENDERING & EDITING
+// ============================================================
+
+function renderTranscript() {
+  const box = document.getElementById("transcriptBox");
+  box.innerHTML = sentences.map((s, si) =>
+    '<div class="transcript-sentence" data-sent="' + si + '">' +
+    s.words.map((w, wi) => {
+      const cls = w.isGap ? "transcript-word gap" : "transcript-word";
+      return '<span class="' + cls + '"' +
+             ' data-sent="' + si + '"' +
+             ' data-word="' + wi + '"' +
+             ' data-gap="'  + (w.isGap ? "1" : "0") + '">' +
+             escapeHtml(w.text) +
+             '</span>';
+    }).join(" ") +
+    '</div>'
+  ).join("");
+
+  box.removeEventListener("paste", _handleEditPaste);
+  box.addEventListener("paste", _handleEditPaste);
+}
+
+function _handleEditPaste(e) {
+  e.preventDefault();
+  const text = (e.clipboardData || window.clipboardData)
+    .getData("text/plain")
+    .replace(/\r?\n/g, " ");
+  document.execCommand("insertText", false, text);
+}
+
+function rebuildSentencesFromDOM() {
+  const box = document.getElementById("transcriptBox");
+
+  box.querySelectorAll(".gap").forEach(el => {
+    el.setAttribute("data-gap", "1");
+  });
+
+  box.querySelectorAll('font, span[style*="background-color"]').forEach(el => {
+    const text = el.textContent.trim();
+    if (!text) return;
+    const gapSpan = document.createElement("span");
+    gapSpan.className = "transcript-word gap";
+    gapSpan.setAttribute("data-gap", "1");
+    gapSpan.textContent = text;
+    el.replaceWith(gapSpan);
+  });
+
+  const sentenceDivs = box.querySelectorAll(".transcript-sentence");
+  const rebuilt = [];
+
+  sentenceDivs.forEach((div, si) => {
+    const original = sentences[si] || { startTime: 0, endTime: 0 };
+    const newWords = [];
+
+    div.querySelectorAll("font").forEach(fontEl => {
+      const gapSpan = document.createElement("span");
+      gapSpan.className = "transcript-word gap";
+      gapSpan.setAttribute("data-gap", "1");
+      gapSpan.textContent = fontEl.textContent;
+      fontEl.replaceWith(gapSpan);
+    });
+
+    div.childNodes.forEach(node => {
+      if (node.nodeType === Node.ELEMENT_NODE &&
+          node.classList.contains("transcript-word")) {
+        const rawText = node.innerText || node.textContent;
+        const tokens  = rawText.trim().split(/\s+/).filter(Boolean);
+        if (!tokens.length) return;
+        const wasGap = node.classList.contains("gap") || node.getAttribute("data-gap") === "1";
+        tokens.forEach((tok, ti) => {
+          newWords.push({ text: tok, isGap: ti === 0 ? wasGap : false, time: 0 });
+        });
+      } else if (node.nodeType === Node.TEXT_NODE) {
+        const tokens = node.textContent.trim().split(/\s+/).filter(Boolean);
+        const prev = node.previousSibling;
+        const inheritGap = prev &&
+          prev.nodeType === Node.ELEMENT_NODE &&
+          (prev.classList?.contains("gap") || prev.tagName === "FONT");
+        tokens.forEach(tok =>
+          newWords.push({ text: tok, isGap: inheritGap, time: 0 })
+        );
+      }
+    });
+
+    if (newWords.length) {
+      rebuilt.push({
+        words: newWords,
+        startTime: original.startTime || 0,
+        endTime: original.endTime || 0,
+        originalText: newWords.map(w => w.text).join(" ")
+      });
+    }
+  });
+
+  if (rebuilt.length) sentences = rebuilt;
+}
+
+function finishTranscriptEdit() {
+  const box = document.getElementById("transcriptBox");
+  box.removeEventListener("paste", _handleEditPaste);
+
+  box.classList.remove("edit-mode");
+  editModeActive = false;
+
+  rebuildSentencesFromDOM();
+  renderTranscript();
+
+  document.getElementById("editModeBtn").innerText = "✏️ Edit Text";
+  document.getElementById("editFooter").style.display = "none";
+
+  const saveStatus = document.getElementById("saveStatus");
+  if (saveStatus) {
+    saveStatus.className = "status success";
+    saveStatus.innerText = "✅ Changes saved!";
+  }
+}
+
+function cancelTranscriptEdit() {
+  const box = document.getElementById("transcriptBox");
+  box.removeEventListener("paste", _handleEditPaste);
+
+  box.classList.remove("edit-mode");
+  editModeActive = false;
+  renderTranscript();
+
+  document.getElementById("editModeBtn").innerText = "✏️ Edit Text";
+  document.getElementById("editFooter").style.display = "none";
+}
+
+function toggleEditMode() {
+  if (editModeActive) {
+    finishTranscriptEdit();
+  } else {
+    const box = document.getElementById("transcriptBox");
+    editSnapshot = JSON.parse(JSON.stringify(sentences));
+    
+    box.classList.add("edit-mode");
+    box.contentEditable = "true";
+    editModeActive = true;
+
+    document.getElementById("editModeBtn").innerText = "✏️ Editing...";
+    document.getElementById("editFooter").style.display = "flex";
+
+    box.focus();
+  }
+}
+
+// ============================================================
+// 💾 SAVE & SHARE
+// ============================================================
+
+function previewStudent() {
+  const exercise = {
+    name: document.getElementById("exerciseName").value || "Untitled",
+    videoUrl: videoMode === "external" ? externalVideoUrl : bunnyDirectUrl,
+    sentences: sentences.map(s => ({
+      words: s.words.map(w => ({ text: w.text, isGap: w.isGap })),
+      startTime: s.startTime,
+      endTime: s.endTime
+    }))
+  };
+  startStudent(exercise, true);
+}
+
+// ✨ ENHANCED: Save with tag modal
+async function saveExercise() {
+  selectedTags = [];
+  document.getElementById("customTags").value = "";
+  document.getElementById("tagModal").classList.add("show");
+}
+
+function selectTag(tag) {
+  const option = event.target;
+  option.classList.toggle("selected");
+  
+  if (option.classList.contains("selected")) {
+    if (!selectedTags.includes(tag)) selectedTags.push(tag);
+  } else {
+    selectedTags = selectedTags.filter(t => t !== tag);
+  }
+}
+
+function closeTagModal() {
+  document.getElementById("tagModal").classList.remove("show");
+}
+
+// ✨ ENHANCED: Save tags + exercise
+async function saveTagsAndExercise() {
+  const customTagsStr = (document.getElementById("customTags").value || "").trim();
+  const customTags = customTagsStr ? customTagsStr.split(",").map(t => t.trim()).filter(Boolean) : [];
+  const allTags = [...selectedTags, ...customTags];
+
+  closeTagModal();
+
+  const status = document.getElementById("saveStatus");
+  status.className = "status";
+  status.innerText = "⏳ Saving...";
+
+  try {
+    const name = document.getElementById("exerciseName").value || "Untitled";
+    const exercise = {
+      name,
+      videoUrl: videoMode === "external" ? externalVideoUrl : bunnyDirectUrl,
+      sentences: sentences.map(s => ({
+        words: s.words.map(w => ({ text: w.text, isGap: w.isGap })),
+        startTime: s.startTime,
+        endTime: s.endTime
+      })),
+      tags: allTags
+    };
+
+    const idToken = localStorage.getItem('idToken') || null;
+    const res = await fetch(WORKER + "/save-teacher-exercise", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        teacherId: getTeacherId(),
+        exercise,
+        idToken
+      })
+    });
+
+    if (!res.ok) {
+      const errBody = await res.text();
+      throw new Error("Save failed: " + res.status + " " + errBody);
+    }
+
+    const data = await res.json();
+    currentExerciseId = data.exerciseId;
+
+    status.className = "status success";
+    status.innerText = "✅ Exercise saved!";
+  } catch (err) {
+    console.error(err);
+    status.className = "status error";
+    status.innerText = "❌ " + err.message;
+  }
+}
+
+async function generateLink() {
+  const status = document.getElementById("link");
+  status.className = "status";
+  status.innerText = "⏳ Generating link...";
+
+  try {
+    const exercise = {
+      name: document.getElementById("exerciseName").value || "Untitled",
+      videoUrl: videoMode === "external" ? externalVideoUrl : bunnyDirectUrl,
+      sentences: sentences.map(s => ({
+        words: s.words.map(w => ({ text: w.text, isGap: w.isGap })),
+        startTime: s.startTime,
+        endTime: s.endTime
+      }))
+    };
+
+    const idToken = localStorage.getItem('idToken') || null;
+    const res = await fetch(WORKER + "/generate-lesson-link", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        teacherId: getTeacherId(),
+        exercise,
+        idToken,
+        currentExerciseId
+      })
+    });
+
+    if (!res.ok) throw new Error("Link generation failed");
+    const data = await res.json();
+    const link = location.origin + location.pathname + "?id=" + data.lessonId;
+
+    status.className = "status success";
+    status.innerHTML =
+      '<b>✅ Student Link:</b> <code style="font-size:1.1em;letter-spacing:1px;">' + data.lessonId + '</code><br>' +
+      '<a href="' + link + '" target="_blank" style="word-break:break-all;">' + link + '</a>' +
+      '<br><button class="primary-blue" style="margin-top:8px;" onclick="copyLink()">📋 Copy Link</button>';
+    window._lastLink = link;
+
+    if (currentExerciseId) {
+      try {
+        const updateRes = await fetch(WORKER + "/update-exercise-lesson", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            exerciseId: currentExerciseId,
+            lessonId: data.lessonId,
+            teacherId: getTeacherId(),
+            idToken
+          })
+        });
+        console.log("Exercise auto-saved with lesson link", updateRes.status);
+      } catch (e) {
+        console.warn("Could not auto-save exercise link", e);
+      }
+    }
+  } catch (err) {
+    console.error(err);
+    status.className = "status error";
+    status.innerText = "❌ " + err.message;
+  }
+}
+
+function copyLink() {
+  if (window._lastLink) {
+    navigator.clipboard.writeText(window._lastLink).then(() => alert("Link copied!"));
+  }
+}
+
+function closeSavedExercises() {
+  const overlay = document.getElementById("savedOverlay");
+  if (overlay) overlay.classList.remove("show");
+}
+
+function openHelp() {
+  const overlay = document.getElementById("helpOverlay");
+  if (overlay) overlay.classList.add("show");
+}
+
+function closeHelp() {
+  const overlay = document.getElementById("helpOverlay");
+  if (overlay) overlay.classList.remove("show");
+}
+
+async function autoTranscribe() {
+  const status = document.getElementById("transcribeStatus");
+  status.className = "status";
+  status.innerText = "⏳ Transcribing...";
+
+  try {
+    let signedUrl;
+    if (videoMode === "bunny") {
+      const res = await fetch(WORKER + "/bunny-signed-url?guid=" + bunnyGuid);
+      const data = await res.json();
+      if (!res.ok) throw new Error("Could not generate signed URL");
+      signedUrl = data.url;
+    } else if (videoMode === "external") {
+      signedUrl = externalVideoUrl;
+    } else {
+      throw new Error("No video to transcribe");
+    }
+
+    const res = await fetch(WORKER + "/transcribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ videoUrl: signedUrl })
+    });
+    if (!res.ok) {
+      const errBody = await res.text();
+      throw new Error("Transcribe failed: " + res.status + " " + errBody);
+    }
+    const data = await res.json();
+    if (data.pending && data.jobId) {
+      status.innerText = "⏳ Transcribing — checking every few seconds...";
+      await pollTranscriptJob(data.jobId);
+    } else {
+      buildSentencesFromTranscript(data);
+    }
+  } catch (err) {
+    console.error(err);
+    status.className = "status error";
+    status.innerText = "❌ " + err.message;
+  }
+}
+
+async function pollTranscriptJob(jobId) {
+  const status = document.getElementById("transcribeStatus");
+  for (let i = 0; i < 90; i++) {
+    await new Promise(r => setTimeout(r, 2000));
+    try {
+      const res = await fetch(WORKER + "/transcribe-status?jobId=" + jobId);
+      const data = await res.json();
+      if (data.done) { buildSentencesFromTranscript(data); return; }
+      status.innerText = "⏳ Transcribing... (" + ((i + 1) * 2) + "s)";
+    } catch {}
+  }
+  status.className = "status error";
+  status.innerText = "❌ Transcription timed out.";
+}
+
+// ============================================================
+// 🧩 SENTENCE PARSER
+// ============================================================
+function splitIntoSentences(text) {
+  const abbrevs = ["mr","mrs","ms","dr","st","jr","sr","vs","etc","e.g","i.e"];
+  const out = [];
+  let buffer = "";
+  for (let i = 0; i < text.length; i++) {
+    buffer += text[i];
+    if (/[.!?]/.test(text[i])) {
+      const lower = buffer.trim().toLowerCase();
+      const lastWord = lower.split(/\s+/).pop().replace(/[.!?]$/, "");
+      const isAbbrev = abbrevs.indexOf(lastWord) >= 0;
+      const next = text[i + 1];
+      if (!isAbbrev && (next === " " || next === "\n" || i === text.length - 1 || next === undefined)) {
+        if (buffer.trim()) out.push(buffer.trim());
+        buffer = "";
+      }
+    }
+  }
+  if (buffer.trim()) out.push(buffer.trim());
+  return out;
+}
+
+// ============================================================
+// 🔀 GROUP SENTENCES
+// ============================================================
+function groupSentencesForStudent(rawSentences) {
+  const groups = [];
+  let pending = [];
+  const SHORT_SENTENCE_WORDS = 3;
+  const LONG_SENTENCE_WORDS = 8;
+
+  function flushPending() {
+    if (!pending.length) return;
+    const allWords = [];
+    pending.forEach(p => p.words.forEach(w => allWords.push(w)));
+    groups.push({ words: allWords, startTime: pending[0].startTime, endTime: pending[pending.length - 1].endTime });
+    pending = [];
+  }
+
+  for (let i = 0; i < rawSentences.length; i++) {
+    const s = rawSentences[i];
+    const wordCount = s.words.length;
+    const isShort = wordCount <= SHORT_SENTENCE_WORDS;
+    const isLong = wordCount >= LONG_SENTENCE_WORDS;
+
+    if (isShort) { pending.push(s); continue; }
+    if (isLong) {
+      flushPending();
+      groups.push({ words: [...s.words], startTime: s.startTime, endTime: s.endTime });
+      continue;
+    }
+    if (pending.length > 0) {
+      const allWords = [];
+      pending.forEach(p => p.words.forEach(w => allWords.push(w)));
+      s.words.forEach(w => allWords.push(w));
+      groups.push({ words: allWords, startTime: pending[0].startTime, endTime: s.endTime });
+      pending = [];
+    } else {
+      groups.push({ words: [...s.words], startTime: s.startTime, endTime: s.endTime });
+    }
+  }
+  flushPending();
+
+  const cleanedGroups = [];
+  for (let i = 0; i < groups.length; i++) {
+    const current = groups[i];
+    const hasGap = current.words.some(w => w.isGap);
+    if (hasGap) { cleanedGroups.push(current); continue; }
+    if (i < groups.length - 1) {
+      const next = groups[i + 1];
+      next.words = [...current.words, ...next.words];
+      next.startTime = current.startTime;
+    } else {
+      if (cleanedGroups.length > 0) {
+        const prev = cleanedGroups[cleanedGroups.length - 1];
+        prev.words.push(...current.words);
+        prev.endTime = current.endTime;
+      } else {
+        cleanedGroups.push(current);
+      }
+    }
+  }
+  return cleanedGroups;
+}
+
+function buildSentencesFromTranscript(data) {
+  const status = document.getElementById("transcribeStatus");
+  const text = data.text || "";
+  const words = data.words || [];
+
+  if (!text.trim()) {
+    status.className = "status error";
+    status.innerText = "❌ Empty transcript.";
+    return;
+  }
+
+  const rawSentences = splitIntoSentences(text);
+  let wordIdx = 0;
+  sentences = rawSentences.map(rawText => {
+    const tokens = rawText.split(/\s+/).filter(Boolean);
+    const sentenceWords = [];
+    let sentStart = null, sentEnd = null;
+
+    tokens.forEach(token => {
+      const cleanToken = token.toLowerCase().replace(/[^\w']/g, "");
+      let matchedTime = null;
+      for (let j = wordIdx; j < Math.min(wordIdx + 5, words.length); j++) {
+        const w = words[j];
+        const cleanW = (w.text || "").toLowerCase().replace(/[^\w']/g, "");
+        if (cleanW === cleanToken && cleanToken.length > 0) {
+          matchedTime = w.start / 1000;
+          if (sentStart === null) sentStart = matchedTime;
+          sentEnd = (w.end || w.start) / 1000;
+          wordIdx = j + 1;
+          break;
+        }
+      }
+      sentenceWords.push({ text: token, time: matchedTime !== null ? matchedTime : (sentEnd || 0), isGap: false });
+    });
+
+    return {
+      words: sentenceWords,
+      startTime: sentStart || 0,
+      endTime: sentEnd || 0,
+      originalText: sentenceWords.map(w => w.text).join(" ")
+    };
+  });
+
+  status.className = "status success";
+  status.innerText = "✅ Transcribed! Click Generate Gaps.";
+  revealStep("step3Card");
+  renderTranscript();
+}
+
+// ============================================================
+// 🧑‍🎓 STUDENT VIEW
+// ============================================================
+let studentState = {
+  lesson: null, currentIdx: 0, videoEl: null, stopTimer: null,
+  answers: {}, results: {}, submittedSentences: {}, finished: false,
+  isPreview: false, autoAdvanceTimer: null, autoAdvanceCountInterval: null
+};
+
+function startStudent(rawLesson, previewMode) {
+  const lesson = normalizeLesson(rawLesson);
+  if (!lesson.sentences || !lesson.sentences.length) {
+    alert("⚠️ This lesson has no sentences.");
+    return;
+  }
+
+  const groupedSentences = groupSentencesForStudent(lesson.sentences);
+  const finalLesson = { videoUrl: lesson.videoUrl, sentences: groupedSentences };
+
+  studentState = {
+    lesson: finalLesson, currentIdx: 0, videoEl: null, stopTimer: null,
+    answers: {}, results: {}, submittedSentences: {}, finished: false,
+    isPreview: previewMode || false, autoAdvanceTimer: null, autoAdvanceCountInterval: null
+  };
+
+  if (previewMode) {
+    const app = document.getElementById("app");
+    app.style.display = "none";
+    if (builderPlayer && typeof builderPlayer.pause === "function") {
+      try { builderPlayer.pause(); } catch (e) {}
+    }
+    let studentEl = document.getElementById("studentApp");
+    if (!studentEl) {
+      studentEl = document.createElement("div");
+      studentEl.id = "studentApp";
+      studentEl.className = "container";
+      document.body.appendChild(studentEl);
+    }
+    studentEl.style.display = "block";
+    studentEl.innerHTML =
+      '<div style="margin-bottom:14px;">' +
+        '<button class="secondary" onclick="exitPreview()">⬅ Back to editor</button>' +
+      '</div>' +
+      '<h1>🎧 Listening Exercise</h1>' +
+      buildStudentMarkup(finalLesson);
+  } else {
+    document.getElementById("app").innerHTML =
+      '<h1>🎧 Listening Exercise</h1>' + buildStudentMarkup(finalLesson);
+  }
+
+  studentState.videoEl = document.getElementById("studentVideo");
+  renderProgressDots();
+  loadSentence(0);
+}
+
+function buildStudentMarkup(lesson) {
+  return '<div class="card">' +
+      '<video id="studentVideo" class="video-player" controls crossorigin="anonymous" muted playsinline>' +
+        '<source src="' + escapeAttr(lesson.videoUrl) + '">' +
+      '</video>' +
+    '</div>' +
+    '<div class="card student-card" id="studentCard">' +
+      '<div class="progress-dots" id="progressDots"></div>' +
+      '<div class="sentence-display" id="sentenceDisplay"></div>' +
+      '<div style="text-align:center;margin-top:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">' +
+        '<button class="secondary" onclick="previousSentence()" id="prevBtn">⬅ Previous</button>' +
+        '<button class="secondary" onclick="replayCurrent()">🔁 Replay</button>' +
+        '<button class="success" onclick="submitCurrentSentence()" id="submitBtn">✅ Submit</button>' +
+        '<button class="primary-blue" onclick="nextSentence()" id="nextBtn">Next ➡</button>' +
+      '</div>' +
+      '<div class="status" id="studentStatus" style="text-align:center;margin-top:10px;"></div>' +
+    '</div>';
+}
+
+function exitPreview() {
+  if (studentState.videoEl) { try { studentState.videoEl.pause(); } catch (e) {} }
+  clearInterval(studentState.stopTimer);
+  clearTimeout(studentState.autoAdvanceTimer);
+  clearInterval(studentState.autoAdvanceCountInterval);
+  const studentEl = document.getElementById("studentApp");
+  if (studentEl) studentEl.style.display = "none";
+  document.getElementById("app").style.display = "block";
+}
+
+function normalizeLesson(raw) {
+  if (!raw.sentences) return raw;
+  return {
+    videoUrl: raw.videoUrl,
+    sentences: raw.sentences.map(s => {
+      if (s.words) {
+        return {
+          words: s.words.map(w => {
+            if (typeof w === "object" && "text" in w) return { text: w.text, isGap: !!w.isGap };
+            if (typeof w === "object" && "t" in w) return { text: w.t, isGap: !!w.g };
+            return { text: String(w), isGap: false };
+          }),
+          startTime: s.startTime !== undefined ? s.startTime : (s.s || 0),
+          endTime: s.endTime !== undefined ? s.endTime : (s.e || 0)
+        };
+      }
+      return s;
+    })
+  };
+}
+
+function renderProgressDots() {
+  const dots = document.getElementById("progressDots");
+  if (!dots) return;
+  const total = studentState.lesson.sentences.length;
+  let html = "";
+  for (let i = 0; i < total; i++) {
+    let cls = "progress-dot";
+    if (i < studentState.currentIdx) cls += " done";
+    if (i === studentState.currentIdx) cls += " current";
+    html += '<div class="' + cls + '"></div>';
+  }
+  dots.innerHTML = html;
+}
+
+function loadSentence(idx) {
+  clearTimeout(studentState.autoAdvanceTimer);
+  clearInterval(studentState.autoAdvanceCountInterval);
+  studentState.autoAdvanceTimer = null;
+  studentState.autoAdvanceCountInterval = null;
+
+  const submitBtn = document.getElementById("submitBtn");
+  const sentenceAlreadySubmitted = !!studentState.submittedSentences[idx];
+  if (submitBtn) {
+    submitBtn.disabled = sentenceAlreadySubmitted;
+    submitBtn.innerText = sentenceAlreadySubmitted ? "✅ Submitted" : "✅ Submit";
+  }
+
+  const lesson = studentState.lesson;
+  if (idx >= lesson.sentences.length) { showFinalScore(); return; }
+
+  studentState.currentIdx = idx;
+  renderProgressDots();
+
+  const sentence = lesson.sentences[idx];
+  const sentenceDisplay = document.getElementById("sentenceDisplay");
+  let html = "";
+  sentence.words.forEach((w, wi) => {
+    if (w.isGap) {
+      html += '<input type="text" id="ans_' + idx + '_' + wi + '" class="gap-input" autocomplete="off" ' +
+        'value="' + escapeAttr(studentState.answers[idx + "_" + wi] || "") + '" ' +
+        'onchange="studentState.answers[\'' + idx + '_' + wi + '\'] = this.value" ' +
+        'onkeyup="handleGapKey(event)">';
+    } else {
+      html += escapeHtml(w.text);
+    }
+    html += " ";
+  });
+  sentenceDisplay.innerHTML = html;
+
+  const inputs = sentenceDisplay.querySelectorAll(".gap-input");
+  if (inputs.length > 0) inputs[0].focus();
+
+  if (sentence.startTime >= 0 && studentState.videoEl) {
+    studentState.videoEl.currentTime = sentence.startTime;
+    studentState.videoEl.play();
+    if (sentence.endTime > sentence.startTime) {
+      clearInterval(studentState.stopTimer);
+      studentState.stopTimer = setInterval(() => {
+        if (studentState.videoEl.currentTime >= sentence.endTime) {
+          studentState.videoEl.pause();
+          clearInterval(studentState.stopTimer);
+        }
+      }, 100);
+    }
+  }
+}
+
+function replayCurrent() {
+  const sentence = studentState.lesson.sentences[studentState.currentIdx];
+  if (studentState.videoEl && sentence.startTime >= 0) {
+    studentState.videoEl.currentTime = sentence.startTime;
+    studentState.videoEl.play();
+  }
+}
+
+function previousSentence() {
+  clearTimeout(studentState.autoAdvanceTimer);
+  clearInterval(studentState.autoAdvanceCountInterval);
+  studentState.autoAdvanceTimer = null;
+  studentState.autoAdvanceCountInterval = null;
+  checkCurrentSentence();
+  if (studentState.currentIdx > 0) loadSentence(studentState.currentIdx - 1);
+}
+
+function submitCurrentSentence() {
+  const idx = studentState.currentIdx;
+  if (studentState.submittedSentences[idx]) return;
+  studentState.submittedSentences[idx] = true;
+  checkCurrentSentence();
+  showAnswerFeedback(idx);
+  const countDown = [5, 4, 3, 2, 1];
+  let countIdx = 0;
+  const status = document.getElementById("studentStatus");
+  const autoAdvance = () => {
+    if (countIdx < countDown.length) {
+      status.innerText = "⏭️ Next in " + countDown[countIdx] + "s";
+      countIdx++;
+      studentState.autoAdvanceCountInterval = setTimeout(autoAdvance, 1000);
+    } else {
+      loadSentence(studentState.currentIdx + 1);
+    }
+  };
+  autoAdvance();
+}
+
+function showAnswerFeedback(sentIdx) {
+  const sentence = studentState.lesson.sentences[sentIdx];
+  sentence.words.forEach((w, wi) => {
+    if (!w.isGap) return;
+    const input = document.getElementById("ans_" + sentIdx + "_" + wi);
+    if (!input) return;
+    const userVal = input.value.trim();
+    const correct = w.text.toLowerCase().replace(/[^\w']/g, "");
+    const userClean = userVal.toLowerCase().replace(/[^\w']/g, "");
+    const isCorrect = userClean === correct;
+    studentState.results[sentIdx + "_" + wi] = isCorrect;
+    const wrapper = input.parentElement;
+    if (!wrapper) return;
+    if (isCorrect) {
+      wrapper.innerHTML = '<span class="feedback-correct">✓ ' + escapeHtml(w.text) + '</span>';
+    } else {
+      wrapper.innerHTML = '<span class="feedback-incorrect">' +
+        '<span class="feedback-correct-ans">✓ ' + escapeHtml(w.text) + '</span>' +
+        '<span class="feedback-wrong-ans">✗ ' + escapeHtml(userVal || "(blank)") + '</span>' +
+        '</span>';
+    }
+  });
+}
+
+function handleGapKey(e) {
+  if (e.key === "Enter" || e.key === "Tab") {
+    const inputs = Array.from(document.querySelectorAll("input.gap-input"));
+    const idx = inputs.indexOf(e.target);
+    if (idx >= 0 && idx < inputs.length - 1) {
+      e.preventDefault();
+      inputs[idx + 1].focus();
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      nextSentence();
+    }
+  }
+}
+
+function checkCurrentSentence() {
+  const idx = studentState.currentIdx;
+  const sentence = studentState.lesson.sentences[idx];
+  let allCorrect = true, hasGaps = false;
+  sentence.words.forEach((w, wi) => {
+    if (w.isGap) {
+      hasGaps = true;
+      const userVal = (studentState.answers[idx + "_" + wi] || "").toLowerCase().trim();
+      const correct = w.text.toLowerCase().replace(/[^\w']/g, "").trim();
+      const userClean = userVal.replace(/[^\w']/g, "");
+      const isCorrect = userClean === correct;
+      studentState.results[idx + "_" + wi] = isCorrect;
+      const input = document.getElementById("ans_" + idx + "_" + wi);
+      if (input) {
+        input.classList.remove("correct", "incorrect");
+        input.classList.add(isCorrect ? "correct" : "incorrect");
+      }
+      if (!isCorrect) allCorrect = false;
+    }
+  });
+  return { allCorrect, hasGaps };
+}
+
+function nextSentence() {
+  clearTimeout(studentState.autoAdvanceTimer);
+  clearInterval(studentState.autoAdvanceCountInterval);
+  studentState.autoAdvanceTimer = null;
+  studentState.autoAdvanceCountInterval = null;
+  checkCurrentSentence();
+  setTimeout(() => { loadSentence(studentState.currentIdx + 1); }, 400);
+}
+
+function showFinalScore() {
+  clearInterval(studentState.stopTimer);
+  studentState.finished = true;
+  let correct = 0, total = 0;
+  studentState.lesson.sentences.forEach((s, si) => {
+    s.words.forEach((w, wi) => {
+      if (w.isGap) {
+        total++;
+        if (studentState.results[si + "_" + wi]) correct++;
+      }
+    });
+  });
+  const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+  const studentCard = document.getElementById("studentCard");
+  studentCard.innerHTML =
+    '<div class="score-card">' +
+      '<h2>🎉 Finished!</h2>' +
+      '<div class="score-big">' + pct + '%</div>' +
+      '<p><strong>' + correct + ' out of ' + total + '</strong> correct</p>' +
+      '<button class="primary-blue" onclick="restartLesson()">🔁 Try again</button>' +
+      '<button class="success" onclick="showAnswers()">👁 Show answers</button>' +
+      '<div id="answersReview" style="margin-top:24px;text-align:left;display:none;"></div>' +
+    '</div>';
+}
+
+function restartLesson() { startStudent(studentState.lesson, studentState.isPreview); }
+
+function showAnswers() {
+  const review = document.getElementById("answersReview");
+  if (!review) return;
+  review.style.display = "block";
+  const html = studentState.lesson.sentences.map((s, si) => {
+    const sentenceHtml = s.words.map((w, wi) => {
+      if (w.isGap) {
+        const userVal = (studentState.answers[si + "_" + wi] || "").trim() || "(blank)";
+        const isCorrect = studentState.results[si + "_" + wi];
+        const color = isCorrect ? "#10b981" : "#ef4444";
+        return '<b style="color:' + color + ';">' + escapeHtml(w.text) + '</b>' +
+          (isCorrect ? "" : ' <small style="color:#999;">(you: ' + escapeHtml(userVal) + ')</small>');
+      }
+      return escapeHtml(w.text);
+    }).join(" ");
+    return '<div style="padding:8px 0;border-bottom:1px solid #eee;">' + sentenceHtml + '</div>';
+  }).join("");
+  review.innerHTML = '<h3 style="text-align:left;">Answer review</h3>' + html;
+}
+
+// ============================================================
+// 🔁 Routing — student vs builder
+// ============================================================
+(function () {
+  (async () => {
+    const params = new URLSearchParams(location.search);
+    const shortId = params.get("id");
+    const rawData = params.get("data");
+
+    if (shortId) {
+      document.getElementById("app").innerHTML =
+        '<div class="card"><p>⏳ Loading lesson…</p></div>';
+      try {
+        const res = await fetch(WORKER + "/load-lesson?id=" + encodeURIComponent(shortId));
+        if (!res.ok) throw new Error("Lesson not found (ID: " + shortId + ")");
+        const lesson = await res.json();
+        startStudent(lesson, false);
+      } catch (err) {
+        document.getElementById("app").innerHTML =
+          '<div class="card"><p style="color:#991b1b;">❌ ' + escapeHtml(err.message) + '</p></div>';
+      }
+    } else if (rawData) {
+      try {
+        const lesson = JSON.parse(LZString.decompressFromEncodedURIComponent(rawData));
+        startStudent(lesson, false);
+      } catch (err) {
+        document.getElementById("app").innerHTML =
+          '<div class="card"><p style="color:#991b1b;">❌ Invalid lesson data</p></div>';
+      }
+    }
+  })();
+})();
+
+function escapeHtml(txt) {
+  const div = document.createElement("div");
+  div.textContent = txt;
+  return div.innerHTML;
+}
+
+function escapeAttr(txt) {
+  return String(txt)
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+// ✨ ENHANCED: Track exercises in memory for filtering
+window._allExercises = [];
+
+async function openSavedExercise(exerciseId) {
+  closeSavedExercises();
+  const status = document.getElementById("saveStatus");
+  status.className = "status";
+  status.innerText = "⏳ Loading exercise...";
+
+  try {
+    const res = await fetch(WORKER + "/load-teacher-exercise?exerciseId=" + encodeURIComponent(exerciseId) + "&teacherId=" + encodeURIComponent(getTeacherId()));
+    if (!res.ok) throw new Error("Could not load exercise");
+    const data = await res.json();
+    const ex = data.exercise;
+
+    if (!ex) throw new Error("Exercise not found");
+
+    sentences = ex.sentences.map(s => ({
+      words: (s.words || []).map(w => ({
+        text: w.text,
+        isGap: w.isGap || w.g,
+        time: w.time || 0
+      })),
+      startTime: s.startTime || s.s || 0,
+      endTime: s.endTime || s.e || 0
+    }));
+
+    document.getElementById("exerciseName").value = ex.name || "Untitled";
+    currentExerciseId = exerciseId;
+
+    if (ex.videoUrl) {
+      if (ex.videoUrl.includes("iframe.mediadelivery.net")) {
+        bunnyEmbedUrl = ex.videoUrl;
+        videoMode = "bunny";
+      } else {
+        externalVideoUrl = ex.videoUrl;
+        videoMode = "external";
+      }
+
+      const box = document.getElementById("videoBox");
+      if (videoMode === "external") {
+        box.innerHTML = '<video id="builderPlayer" class="video-player" controls crossorigin="anonymous"><source src="' +
+          escapeAttr(externalVideoUrl) + '"></video>';
+      } else {
+        box.innerHTML = '<iframe id="builderPlayer" class="video-player" src="' +
+          escapeAttr(bunnyEmbedUrl) + '" frameborder="0" allowfullscreen allow="autoplay; fullscreen"></iframe>';
+      }
+      builderPlayer = document.getElementById("builderPlayer");
+    }
+
+    renderTranscript();
+
+    revealStep("step2Card");
+    revealStep("step3Card");
+    revealStep("step4Card");
+    revealStep("step5Card");
+
+    if (ex.lessonId) {
+      const link = location.origin + location.pathname + "?id=" + ex.lessonId;
+      const linkBox = document.getElementById("link");
+      linkBox.className = "status success";
+      linkBox.innerHTML =
+        '<b>✅ Student Link:</b> <code style="font-size:1.1em;letter-spacing:1px;">' + ex.lessonId + '</code><br>' +
+        '<a href="' + link + '" target="_blank" style="word-break:break-all;">' + link + '</a>' +
+        '<br><button class="primary-blue" style="margin-top:8px;" onclick="copyLink()">📋 Copy Link</button>';
+      window._lastLink = link;
+    }
+
+    document.getElementById("step2Card").scrollIntoView({ behavior: "smooth" });
+
+    status.className = "status success";
+    status.innerText = "✅ Exercise loaded. Make changes and save again to update.";
+
+  } catch (e) {
+    status.className = "status error";
+    status.innerText = "❌ " + e.message;
+  }
+}
+
+function copySavedLink(link) {
+  navigator.clipboard.writeText(link).then(() => alert("Student link copied!"));
+}
+
+async function generateLinkForSaved(exerciseId) {
+  closeSavedExercises();
+  await openSavedExercise(exerciseId);
+  await generateLink();
+}
+
+async function deleteSavedExercise(exerciseId) {
+  if (!confirm("Delete this exercise? This cannot be undone.")) return;
+  try {
+    const idToken = localStorage.getItem('idToken') || null;
+    const body = { teacherId: getTeacherId(), exerciseId, idToken };
+    const res = await fetch(WORKER + "/delete-teacher-exercise", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) throw new Error("Delete failed");
+    openSavedExercises();
+  } catch (e) {
+    alert("❌ Could not delete: " + e.message);
+  }
+}
+</script>
+</body>
+</html>
